@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/icon.svg" />
+    <title>Vayu · Outdoor planner</title>
+    <link rel="stylesheet" href="/leaflet.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/leaflet.js"></script>
+    <script defer src="/icons.js"></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/" aria-label="Vayu home"
+          ><svg
+            width="40"
+            height="38"
+            viewBox="0 0 42 38"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="4.2"
+            stroke-linecap="round"
+          >
+            <path
+              d="M4 14h19c9 0 8-13 0-10-1 .4-2 1-2.5 2M2 21h29c8 0 10-8 5-10M9 28h12c6 0 6 9-1 7"
+            /></svg
+          >Vayu</a
+        >
+        <nav>
+          <button data-page="planner" class="on">
+            <i data-lucide="calendar-days"></i>Planner</button
+          ><button data-page="compare">
+            <i data-lucide="git-compare-arrows"></i>Compare</button
+          ><button data-page="saved">
+            <i data-lucide="bookmark"></i>Saved plans
+          </button>
+          <button data-page="guide">
+            <i data-lucide="book-open"></i>How it works
+          </button>
+        </nav>
+        <div class="tools">
+          <span><i data-lucide="map-pin"></i>Delhi NCR</span
+          ><button id="theme" aria-label="Toggle dark mode"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1 id="title">Outdoor planner</h1>
+          <div id="sub">
+            Find a lower-pollution time for your next activity.
+          </div>
+        </div>
+        <div id="days" class="tabs"></div>
+      </div>
+      <div id="status" role="status" hidden></div>
+      <div id="planner" class="layout">
+        <form class="card" id="settings">
+          <h2><i data-lucide="sliders-horizontal"></i>Your activity</h2>
+          <fieldset>
+            <legend>Activity type</legend>
+            <div class="choices" id="activities"></div>
+          </fieldset>
+          <label
+            >Location<span class="select"
+              ><i data-lucide="map-pin"></i
+              ><select id="place" aria-label="Location"></select
+              ><i data-lucide="chevron-down"></i></span
+          ></label>
+          <fieldset>
+            <legend>Duration</legend>
+            <div class="choices" id="durations"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Available between</legend>
+            <div class="range">
+              <span class="select"
+                ><select id="from" aria-label="Available from"></select
+                ><i data-lucide="chevron-down"></i></span
+              >–<span class="select"
+                ><select id="to" aria-label="Available until"></select
+                ><i data-lucide="chevron-down"></i
+              ></span>
+            </div>
+          </fieldset>
+          <button class="primary" type="submit">
+            See time options<i data-lucide="arrow-right"></i>
+          </button>
+          <div id="formError" role="alert" hidden></div>
+        </form>
+        <div class="results" id="results">
+          <section class="hero" id="hero">
+            <div class="badge">
+              <i data-lucide="sparkles"></i
+              ><span id="activeLabel">Best window</span>
+            </div>
+            <button id="save" aria-label="Save plan" title="Save plan">
+              <i data-lucide="bookmark"></i>
+            </button>
+            <h2 id="window" aria-live="polite">Checking forecast…</h2>
+            <div id="summary"></div>
+            <div class="stats" id="stats"></div>
+          </section>
+          <section class="card graph">
+            <div class="row">
+              <h2>Top time windows</h2>
+              <button id="jumpCustom" class="text">
+                <i data-lucide="clock-3"></i>Custom window
+              </button>
+            </div>
+            <div id="zones" aria-label="Ranked time windows"></div>
+            <small id="zoneNote"></small>
+            <div class="divider"></div>
+            <div class="row">
+              <h2>Hourly PM2.5 <small>µg/m³</small></h2>
+              <button id="source" class="text">
+                <i data-lucide="info"></i>Forecast details
+              </button>
+            </div>
+            <div
+              id="plot"
+              tabindex="0"
+              aria-label="Hourly PM2.5. Use left and right arrow keys to inspect individual hours."
+            ></div>
+            <div class="legend">
+              <span>PM2.5 forecast</span><span id="bandLabel">Best window</span
+              ><span id="refresh"></span>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section id="custom" class="card" aria-labelledby="customTitle" hidden>
+        <div class="row">
+          <h2 id="customTitle"><i data-lucide="clock-3"></i>Custom window</h2>
+          <small id="customPlace"></small>
+        </div>
+        <div class="shift-window">
+          <div class="row">
+            <label for="windowSlider">Move time window</label>
+            <output id="sliderTimes" for="windowSlider"></output>
+          </div>
+          <input
+            id="windowSlider"
+            type="range"
+            min="0"
+            max="1380"
+            step="15"
+            value="420"
+            aria-describedby="shiftHint"
+          />
+          <div class="shift-scale" aria-hidden="true">
+            <span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span
+            ><span>12 AM</span>
+          </div>
+          <small id="shiftHint"></small>
+        </div>
+        <div class="custom-grid">
+          <div class="range">
+            <label
+              >Start time<span class="select"
+                ><select id="customFrom"></select
+                ><i data-lucide="chevron-down"></i></span
+            ></label>
+            <label
+              >End time<span class="select"
+                ><select id="customTo"></select
+                ><i data-lucide="chevron-down"></i></span
+            ></label>
+          </div>
+          <div id="customResult" aria-live="polite"></div>
+          <button class="outline" id="useCustom">
+            View on chart<i data-lucide="arrow-up"></i>
+          </button>
+        </div>
+        <p class="muted">
+          Estimated exposure is average forecast PM2.5 multiplied by hours
+          outdoors. The amount you inhale also depends on your breathing rate
+          and activity.
+        </p>
+      </section>
+      <section id="compare" hidden>
+        <div class="card" id="comparison"></div>
+      </section>
+      <section id="saved" hidden></section>
+      <section id="guide" aria-labelledby="title" hidden>
+        <article class="card walkthrough">
+          <h2>How to use Vayu</h2>
+          <ol>
+            <li>
+              <h3>Choose your activity</h3>
+              <p>
+                In <strong>Planner</strong>, choose a day, activity and
+                location. Set how long you want to be outside and the earliest
+                start and latest finish you can manage.
+              </p>
+            </li>
+            <li>
+              <h3>Compare time windows</h3>
+              <p>
+                Select any of the three highest-ranked windows to highlight it
+                on the chart. Vayu ranks starts every 30 minutes, so options can
+                overlap. Use <strong>Custom window</strong> to check your own
+                start and end times. Drag the slider to move both times together
+                in 15-minute steps. Select <strong>View on chart</strong> to see
+                the window and use the bookmark to save it.
+              </p>
+            </li>
+            <li>
+              <h3>Compare nearby locations</h3>
+              <p>
+                Open <strong>Compare</strong> to keep the same schedule across
+                eight locations. Choose <strong>Plan here</strong> to switch
+                parks. Open <strong>Station map</strong> below the planner to
+                check a monitor’s distance and last reading.
+              </p>
+            </li>
+            <li>
+              <h3>Save or share your plan</h3>
+              <p>
+                Tap the bookmark on your selected window. In
+                <strong>Saved plans</strong>, you can create a read-only link or
+                revoke it later. Saved forecasts are snapshots, so check the
+                planner again before leaving.
+              </p>
+            </li>
+          </ol>
+        </article>
+        <div class="guide-side">
+          <article class="card example">
+            <div class="sample-art"></div>
+            <div class="sample-text">
+              <h2>Try a walk at Lodhi Garden</h2>
+              <p>
+                When could you fit a 30-minute walk into tomorrow morning
+                between 6 AM and 10 AM?
+              </p>
+              <button id="tryWalk" class="primary">
+                Load this example<i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+          </article>
+          <article class="card guide-notes">
+            <h2><i data-lucide="info"></i>What the numbers mean</h2>
+            <p>
+              PM2.5 refers to fine particles in the air. The chart shows their
+              concentration in micrograms per cubic metre (µg/m³). Even the
+              lowest forecast can mean high pollution.
+            </p>
+            <details>
+              <summary>What does exposure mean?</summary>
+              <p>
+                Exposure adds up over time. At an average of 40 µg/m³, a
+                30-minute walk gives an estimated 20 µg·h/m³, while an hour
+                gives 40 µg·h/m³. These numbers describe the air around you.
+                They cannot tell you how much you inhale.
+              </p>
+            </details>
+            <details>
+              <summary>Why do some parks tie?</summary>
+              <p>
+                The forecast covers areas roughly 45 km across. Nearby parks can
+                share the same estimate even when conditions on the ground
+                differ.
+              </p>
+            </details>
+            <details>
+              <summary>Does the station reading affect my plan?</summary>
+              <p>
+                No. A station records air quality at one place and time. Check
+                its timestamp and distance. Vayu labels archived readings as
+                historical and uses only forecasts to rank future windows.
+              </p>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="card" id="coverage">
+        <div class="row coverage-head">
+          <div class="station-title">
+            <i data-lucide="radio-tower"></i>
+            <div>
+              <h2>Station coverage</h2>
+              <div class="muted" id="nearest" role="status">
+                Checking nearby stations…
+              </div>
+            </div>
+          </div>
+          <button
+            id="toggleMap"
+            class="outline"
+            aria-controls="mapPanel"
+            aria-expanded="false"
+            disabled
+          >
+            <i data-lucide="map"></i>Station map
+          </button>
+        </div>
+        <div id="mapPanel" hidden>
+          <div id="map" aria-label="Park and monitoring station map"></div>
+          <div class="map-info">
+            <label for="site">Monitoring station</label>
+            <span class="select"
+              ><select id="site"></select
+              ><i data-lucide="chevron-down"></i
+            ></span>
+            <div id="reading" aria-live="polite"></div>
+            <small id="mapNote"></small>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <div>
+          <i data-lucide="cloud-sun"></i> Forecasts by
+          <a href="https://open-meteo.com/en/docs/air-quality-api"
+            >Open-Meteo</a
+          >
+          &amp; <a href="https://atmosphere.copernicus.eu/">CAMS</a>
+        </div>
+        <span>All times IST · Lower PM2.5 does not guarantee safe air.</span>
+      </footer>
+    </main>
+    <dialog id="modal">
+      <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

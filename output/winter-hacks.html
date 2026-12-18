@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter Hacks 2026 · A builder’s guide</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:760px;font:15px/1.5 var(--font-sans,system-ui);color:var(--foreground,CanvasText);--ink:var(--foreground,CanvasText);--dim:color-mix(in srgb,var(--ink) 72%,transparent);--line:var(--border,color-mix(in srgb,var(--ink) 18%,transparent));--blue:var(--chart-1,teal);--tint:color-mix(in srgb,var(--blue) 9%,transparent);--curve:var(--radius,12px)}
+h1,h2,p,ul{margin:0}
+h1{font-size:1.65em;line-height:1.2;letter-spacing:-.04em;font-weight:650}
+h2{font-size:1.12em;letter-spacing:-.02em;font-weight:620}
+a{color:inherit;text-underline-offset:3px}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+small,footer,.sub{font-size:13px;color:var(--dim)}
+nav{display:flex;border-bottom:1px solid var(--line);margin:12px 0 16px;gap:20px}
+button{font:inherit;font-weight:500;color:var(--dim);border:0;border-bottom:2px solid transparent;background:transparent;cursor:pointer;padding:10px 0}
+button[aria-pressed=true]{color:inherit;border-color:currentColor}
+section{display:grid;gap:14px}
+[hidden]{display:none}
+.example{background:var(--tint);border-radius:var(--curve);padding:16px;display:grid;gap:10px}
+.track{position:relative;height:82px;margin:0 2px;font-variant-numeric:tabular-nums}
+.track span{position:absolute;white-space:nowrap}
+.track .rail{background:color-mix(in srgb,var(--ink) 20%,transparent);height:5px;top:38px;width:100%;border-radius:5px}
+#ride,#walk{top:38px;height:5px;background:var(--blue);border-radius:5px}
+#walk{background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)}
+#arr,#dep{top:34px;width:13px;height:13px;border-radius:50%;transform:translateX(-50%);background:var(--blue)}
+#dep{background:var(--ink);left:60%;border-radius:1px}
+#arrText{top:5px;transform:translateX(-50%);font-weight:600}
+#depText{top:49px;left:60%;transform:translateX(-50%);font-weight:600}
+input{width:100%;margin:0;accent-color:var(--blue);cursor:pointer;min-height:24px}
+output{font-weight:600;font-variant-numeric:tabular-nums}
+#result{font-weight:550}
+.list{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:94px 1fr;gap:12px}
+.item b{font-weight:600}
+label.task{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.task input{flex:none;width:17px;height:17px;min-height:0;margin-top:3px}
+.task:has(:checked) span{color:var(--dim);text-decoration:line-through}
+footer{justify-content:flex-start;gap:16px;border-top:1px solid var(--line);margin-top:18px;padding:12px 0}
+@media(max-width:480px){body{font-size:14px}nav{gap:15px;font-size:13px}.item{grid-template-columns:1fr;gap:2px}.track{font-size:13px}.example{gap:8px}input[type=range]{min-height:38px}}
+</style>
+</head>
+<body>
+<main id="winter">
+<header><h1>Winter Hacks 2026</h1><small>17–20 Dec · Online across India</small></header>
+<nav aria-label="Guide sections">
+<button aria-pressed="true" aria-controls="brief">The brief</button>
+<button aria-pressed="false" aria-controls="enter">Entry &amp; prizes</button>
+<button aria-pressed="false" aria-controls="submit">Submission</button>
+</nav>
+<section id="brief">
+<p>Build something new that helps someone through winter or makes a celebration more fun. Choose your own idea or use one of the six suggestions. <strong>Show AWS doing part of the work.</strong></p>
+<div class="example">
+<div class="row"><h2>Fog Mode · Will I make my train?</h2><small>Illustrative times</small></div>
+<p>A student’s train is due at 18:10. It takes 10 minutes to change platforms. The next train leaves at 18:40.</p>
+<div class="track" aria-hidden="true">
+<span class="rail"></span><span id="ride"></span><span id="walk"></span>
+<span id="dep"></span><span id="arr"></span><span id="arrText"></span><span id="depText">18:40 departure</span>
+</div>
+<div class="row"><label for="delay">Fog delay</label><output id="minutes" for="delay"></output></div>
+<input id="delay" type="range" min="0" max="40" step="5" value="25">
+<div aria-live="polite"><div id="result"></div><div class="sub" id="next"></div></div>
+</div>
+<p><strong>How AWS could help</strong> · Lambda recalculates the connection when a delay changes. DynamoDB stores the trip. SNS sends a warning when the student can no longer make the transfer.</p>
+<p class="sub">Cloud deployment is optional. You can also run an eligible AWS open-source tool locally. The judges assess usefulness, AWS use, ease of use, working features and the recorded demo.</p>
+</section>
+<section id="enter" hidden>
+<h2>Who can take part?</h2>
+<div class="list">
+<div class="item"><b>Eligibility</b><span>University students in India aged 18 or older. Entry is free. Work solo or in a team of up to four.</span></div>
+<div class="item"><b>Check-in</b><span>Each teammate registers individually with WeMakeDevs, checks in for Winter Hacks and verifies enrollment on AWS Builder Center. One team per person.</span></div>
+<div class="item"><b>Build window</b><span>Start fresh from 8 AM IST on 17 December 2026. Submit before midnight IST at the end of 20 December. Keep your repository history consistent with these dates.</span></div>
+<div class="item"><b>Prizes</b><span>First place earns $3,000 in AWS credits. Teams in second through eighth place get $1,000 in credits each. Everyone who submits gets a certificate.</span></div>
+<div class="item"><b>Interviews</b><span>Amazon may fast-track up to ten eligible students graduating in 2027 or 2028 for internship or full-time interviews. Selection is separate from prizes and depends on hiring needs.</span></div>
+</div>
+<div class="example"><p><strong>Verification timing matters.</strong> General entry allows verification after submission. Section 06 requires verification before the event for interview eligibility. If you missed that cutoff, ask <a href="mailto:contact@wemakedevs.org">the organizers</a> about your eligibility.</p></div>
+</section>
+<section id="submit" hidden>
+<div class="row"><h2>One submission per team</h2><output id="count" aria-live="polite">0 of 4 ready</output></div>
+<p>Submit through the event form before Sunday, 20 December ends at midnight IST. Allow time for YouTube to process the upload.</p>
+<label class="task"><input type="checkbox"><span><strong>Public repository.</strong> Include the new work and credit any third-party code or assets you have permission to use.</span></label>
+<label class="task"><input type="checkbox"><span><strong>Short write-up.</strong> Explain the problem, what you built and how AWS contributes. List any AI coding tools you used.</span></label>
+<label class="task"><input type="checkbox"><span><strong>YouTube demo under three minutes.</strong> Choose public or unlisted. Show the feature working and the AWS integration. There is no live demo.</span></label>
+<label class="task"><input type="checkbox"><span><strong>Link check.</strong> Open the video and repository while signed out. Confirm a judge can access both.</span></label>
+<div class="example"><h2>Suggested recording plan · 2 min 40 sec</h2>
+<div class="item"><b>0:00–0:20</b><span>Introduce the person and the winter problem.</span></div>
+<div class="item"><b>0:20–1:35</b><span>Run the main feature. Change one input and show why the result matters.</span></div>
+<div class="item"><b>1:35–2:20</b><span>Show the AWS code or service handling that change.</span></div>
+<div class="item"><b>2:20–2:40</b><span>Show what the user can do next.</span></div>
+</div>
+</section>
+<footer><a href="https://www.wemakedevs.org/aws/winter#brief" target="_blank" rel="noopener">Official brief &amp; ideas ↗</a><a href="https://www.wemakedevs.org/aws/winter/rules" target="_blank" rel="noopener">Rules ↗</a><a href="https://www.wemakedevs.org/aws/winter" target="_blank" rel="noopener">Event check-in ↗</a></footer>
+</main>
+<script>
+const root=document.getElementById('winter');
+const get=id=>root.querySelector('#'+id);
+const buttons=root.querySelectorAll('nav button');
+const tasks=[...root.querySelectorAll('.task input')];
+function show(id){
+ for(const b of buttons){
+ const name=b.getAttribute('aria-controls');
+ b.setAttribute('aria-pressed',String(name===id));get(name).hidden=name!==id;
+ }
+}
+function calculate(){
+ const d=Number(get('delay').value), left=20-d, arrival=10+d;
+ const time=m=>m===60?'19:00':'18:'+String(m).padStart(2,'0');
+ get('minutes').textContent=d+' min';
+ get('arrText').textContent=time(arrival)+' arrival';
+ get('arrText').style.left=get('arr').style.left=get('ride').style.width=get('walk').style.left=(arrival+5)/75*100+'%';
+ get('walk').style.width=100*10/75+'%';
+ get('result').textContent='Reach the platform at '+time(arrival+10)+(left<0?' · '+(-left)+' min late':left===0?' · No time to spare':' · '+left+' min to spare');
+ get('next').textContent=left<0?'Warn the student and suggest the 19:15 train.':left===0?'Flag a tight connection and show the 19:15 backup.':'Keep the original connection and watch for more delays.';
+}
+function updateCount(){get('count').textContent=tasks.filter(t=>t.checked).length+' of 4 ready'}
+for(const b of buttons)b.onclick=()=>show(b.getAttribute('aria-controls'));
+get('delay').oninput=calculate;
+for(const task of tasks)task.onchange=updateCount;
+calculate();updateCount();
+</script>
+</body>
+</html>
