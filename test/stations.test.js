@@ -83,12 +83,18 @@ test("API pairs by sensor ID, rejects unknown units, future and bad readings", (
 });
 test("recent, outdated, historical and unavailable remain distinct", () => {
   assert.equal(freshness(null, now), "No reading");
-  assert.equal(freshness({ at: now - 7200000, source: "api" }, now), "Recent");
   assert.equal(
-    freshness({ at: now - 7200001, source: "api" }, now),
+    freshness({ value: 42, at: now - 7200000, source: "api" }, now),
+    "Recent",
+  );
+  assert.equal(
+    freshness({ value: 42, at: now - 7200001, source: "api" }, now),
     "Outdated",
   );
-  assert.equal(freshness({ at: now, source: "archive" }, now), "Historical");
+  assert.equal(
+    freshness({ value: 42, at: now, source: "archive" }, now),
+    "Historical",
+  );
   const [first] = nearby(parks[0], sites);
   assert.equal(first.id, id);
   assert.equal(first.km.toFixed(1), "0.8");
@@ -116,7 +122,7 @@ test("configured service sends credentials only to the API and caches concurrent
   assert.equal(a, b);
   assert.equal(a.stations[0].reading.source, "api");
   assert.equal(a.stations[1].reading, null);
-  assert.equal(calls, sites.length * 2 + (sites.length - 1) * 2);
+  assert.equal(calls, sites.length * 2 + (sites.length - 1) * 3);
 });
 test("rejected key falls back to gzipped AWS archive and missing sites do not block results", async () => {
   const get = stationFeed({

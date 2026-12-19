@@ -1,4 +1,4 @@
-import { nearby, freshness } from "./coverage.js";
+import { nearby, freshness, evidence, contrast } from "./coverage.js";
 import {
   parks,
   activities,
@@ -8,6 +8,13 @@ import {
   rank,
   estimate,
   compare,
+  topWindows,
+  typicalEffort,
+  litres,
+  exampleRates,
+  inhaled,
+  rainRisk,
+  weatherOrder,
 } from "./planner.js";
 const $ = (id) => document.getElementById(id);
 const icon = (name) => '<i data-lucide="' + name + '"></i>';
@@ -45,6 +52,7 @@ let page = "planner",
   duration = 60,
   activity = "Walk",
   selected,
+  weather,
   plans = [],
   timer;
 function notify(msg) {
@@ -129,7 +137,10 @@ function activityControls() {
     activities,
     activity,
     activities.map((a, i) => icon(activityIcons[i]) + a),
-    (v) => (activity = v),
+    (v) => {
+      activity = v;
+      $("effort").value = typicalEffort[v];
+    },
   );
   choices(
     "durations",
@@ -143,6 +154,7 @@ activityControls();
 $("tryWalk").onclick = () => {
   choice = 0;
   activity = "Walk";
+  $("effort").value = "Light";
   duration = 30;
   day = dayAt(1);
   $("place").value = "Lodhi Garden";
@@ -165,9 +177,11 @@ function dates() {
   );
 }
 dates();
-for (const id of ["from", "to", "place"]) $(id).onchange = () => render();
+for (const id of ["from", "to", "place", "distinct", "dry", "effort"])
+  $(id).onchange = () => render();
 const params = () => ({
   park: $("place").value,
+  effort: $("effort").value,
   from: +$("from").value,
   to: +$("to").value,
   activity,
@@ -179,8 +193,17 @@ function getArea(index) {
   const offset = (Date.parse(day) - Date.parse(data.day)) / 3600000;
   const area = data.areas[index],
     values = offset < 0 ? [] : area.values.slice(offset, offset + 25);
-  const slots = rank(values, params(), day === dayAt() ? currentMinute() : 0);
-  return { values, grid: area.grid, slots, best: slots[0] };
+  const localWeather = weather?.day === data.day ? weather.areas[index] : null;
+  const rain = localWeather?.rain.slice(offset, offset + 25);
+  const temp = localWeather?.temp.slice(offset, offset + 25);
+  const slots = weatherOrder(
+    rank(values, params(), day === dayAt() ? currentMinute() : 0),
+    rain,
+    duration,
+    $("dry").checked,
+  );
+  const picks = topWindows(slots, duration, $("distinct").checked);
+  return { values, grid: area.grid, slots, picks, rain, temp, best: slots[0] };
 }
 const ranks = ["1st", "2nd", "3rd"];
 const exposureText = (value) => value.toFixed(1) + " µg·h/m³";
@@ -262,7 +285,7 @@ function customWindow(values) {
 }
 function showZones(slots) {
   const focusIndex = [...$("zones").children].indexOf(document.activeElement);
-  const top = slots.slice(0, 3);
+  const top = selected.picks;
   $("zones").innerHTML = top
     .map(
       (s, i) =>
@@ -281,13 +304,19 @@ function showZones(slots) {
     .join("");
   $("zoneNote").textContent = !top.length
     ? "No complete windows in this range."
-    : top.length < 3
-      ? "Only " +
-        top.length +
-        " complete " +
-        (top.length === 1 ? "window fits" : "windows fit") +
-        " your availability."
-      : "Ranked by average PM2.5. Start times are 30 minutes apart, so windows may overlap.";
+    : ($("distinct").checked
+        ? "Ranked without overlap. "
+        : "Overlapping starts included. ") +
+      ($("dry").checked && selected.rain
+        ? "Windows below 40% rain chance first, then PM2.5. "
+        : "Lowest average PM2.5 first. ") +
+      (top.length < 3
+        ? "Showing " +
+          top.length +
+          " available option" +
+          (top.length === 1 ? "" : "s") +
+          "."
+        : "");
   Array.from($("zones").children).forEach(
     (b, i) =>
       (b.onclick = () => {
@@ -299,6 +328,8 @@ function showZones(slots) {
     $("zones").children[focusIndex]?.focus({ preventScroll: true });
 }
 function render(sliding = false) {
+  $("forecastExplorer").hidden = page !== "compare" || !data;
+  $("ask").hidden = page !== "planner";
   $("custom").hidden = page !== "planner" || !data;
   const planning = page === "planner" || page === "compare";
   $("days").hidden = $("coverage").hidden = !planning;
@@ -314,17 +345,20 @@ function render(sliding = false) {
   $("results").hidden = !data;
   if (!data) return;
   const p = params();
-  if (!sliding) selected = getArea($("place").selectedIndex);
+  if (!sliding) {
+    selected = getArea($("place").selectedIndex);
+    if (!selected.rain?.some(Number.isFinite)) $("dry").checked = false;
+  }
   const { best, slots } = selected;
-  const settings = JSON.stringify(p);
+  const settings = JSON.stringify([p, $("distinct").checked, $("dry").checked]);
   if (lastSettings !== settings) choice = 0;
   lastSettings = settings;
   custom = customWindow(selected.values);
-  if (choice !== "custom" && !slots[choice]) choice = 0;
+  if (choice !== "custom" && !selected.picks[choice]) choice = 0;
   active =
     choice === "custom"
       ? custom
-      : slots[choice] && { ...slots[choice], duration };
+      : selected.picks[choice] && { ...selected.picks[choice], duration };
   if (sliding) {
     $("zones")
       .querySelector('[aria-pressed="true"]')
@@ -389,10 +423,76 @@ function render(sliding = false) {
         (difference < 0 ? "lower" : "higher") +
         " than the average of all time options.";
   }
+  showActivity();
   $("refresh").textContent = "Fetched " + stamp(data.fetched);
   if (page === "compare") comparison();
   else chart();
   if (!sliding) icons();
+}
+function showActivity() {
+  const effort = $("effort").value;
+  const hasRain = selected.rain?.some(Number.isFinite);
+  $("dry").disabled = !hasRain;
+  const r = active
+    ? rainRisk(selected.rain, active.start, active.duration)
+    : null;
+  const temp = active ? selected.temp?.[Math.floor(active.start / 60)] : null;
+  $("weatherStatus").textContent =
+    weather === undefined
+      ? "Checking weather…"
+      : !hasRain
+        ? "Weather unavailable · PM2.5 only"
+        : !active
+          ? "Choose a time for weather"
+          : r === null
+            ? "No weather for this window"
+            : (Number.isFinite(temp)
+                ? Math.round(temp) + "°C near start · "
+                : "") +
+              r +
+              "% peak hourly rain chance";
+  $("activityEstimate").innerHTML = active
+    ? "<div><b>" +
+      effort +
+      " effort · " +
+      litres[effort] +
+      " L/min</b><br><small>Example for adults aged 21–30</small></div><div><b>" +
+      inhaled(active.mean, active.duration, effort).toFixed(1) +
+      ' µg</b><br><small>Modelled inhaled PM2.5</small></div><button id="whyEffort" class="text">How is this calculated?</button>'
+    : "";
+  if (active)
+    $("whyEffort").onclick = () =>
+      dialog(
+        "<h2>Activity estimate</h2><p>For " +
+          active.duration +
+          " minutes at " +
+          litres[effort] +
+          " L/min, the assumed air volume is " +
+          ((active.duration * litres[effort]) / 1000).toFixed(2) +
+          " m³. We multiply it by the average forecast concentration to estimate the mass entering the airways.</p><p>The light, moderate and high settings use population averages of 12, 26 and 50 L/min for ages 21–30. These examples cannot predict your breathing rate or how much stays in your lungs. Adjust effort for your pace.</p>" +
+          '<table class="rates"><caption>' +
+          effort +
+          " effort · " +
+          active.duration +
+          " minutes at " +
+          metric(active.mean) +
+          "</caption><thead><tr><th>Age (years)</th><th>Air (L/min)</th><th>PM2.5 (µg)</th></tr></thead><tbody>" +
+          Object.entries(exampleRates)
+            .map(
+              ([ages, rates]) =>
+                '<tr><th scope="row">' +
+                ages +
+                "</th><td>" +
+                rates[effort] +
+                "</td><td>" +
+                inhaled(active.mean, active.duration, effort, rates).toFixed(
+                  1,
+                ) +
+                "</td></tr>",
+            )
+            .join("") +
+          '</tbody></table><p>These are examples for the same outdoor conditions. The table does not measure health risk.</p><a href="https://www.epa.gov/sites/default/files/2015-06/documents/efh_highlights_chap6.pdf">EPA inhalation rates · Table 6-2 ↗</a>',
+      );
 }
 function chart() {
   const el = $("plot"),
@@ -559,7 +659,7 @@ $("source").onclick = () =>
       stamp(data.fetched) +
       " IST on " +
       date(data.day) +
-      '. The global model uses a roughly 45 km grid. These are forecasts, not park sensors.</p><p>Vayu checks starts every 30 minutes and averages the forecast over the entire activity, interpolating between hours. The three lowest averages appear first. When averages tie, earlier starts come first. You can also choose a custom range in 15-minute steps across the selected day.</p><p>Activity labels describe your plan. Vayu does not estimate personal dose or give medical clearance. Lower pollution can still be hazardous.</p><a href="https://open-meteo.com/en/docs/air-quality-api">View data source ↗</a>',
+      '. The global model uses a roughly 45 km grid. These are forecasts, not park sensors.</p><p>Vayu checks starts every 30 minutes and averages the forecast over the entire activity, interpolating between hours. The planner can skip overlaps and prefer lower rain probabilities before comparing PM2.5. When averages tie, earlier starts come first. You can also choose a custom range in 15-minute steps across the selected day.</p><p>Effort sets an example breathing rate. This is an illustrative estimate, not a measurement of your personal dose. Lower pollution can still be hazardous.</p><a href="https://open-meteo.com/en/docs/air-quality-api">View data source ↗</a>',
   );
 $("settings").onsubmit = (e) => {
   e.preventDefault();
@@ -571,7 +671,7 @@ $("settings").onsubmit = (e) => {
       date(day) +
       " · " +
       duration +
-      " min<br>Ranked by average forecast PM2.5.</p>" +
+      " min<br>All start times, including overlaps. Your weather preference applies.</p>" +
       selected.slots
         .map(
           (s) =>
@@ -587,6 +687,7 @@ $("settings").onsubmit = (e) => {
   );
 };
 function comparison() {
+  drawForecast();
   const p = params();
   $("comparison").innerHTML =
     "<h2>" +
@@ -601,7 +702,11 @@ function comparison() {
     clock(p.to) +
     " IST. Compare regional estimates with " +
     p.park +
-    ". These are regional estimates from a roughly 45 km model. Even different values within one forecast area cannot reliably rank individual parks.</p>" +
+    ($("dry").checked
+      ? ". Windows below 40% rain chance come first where weather is available."
+      : ".") +
+    " The regional model covers roughly 45 km. Small differences cannot reliably distinguish individual parks.</p>" +
+    '<div id="decision" class="decision" aria-live="polite"></div><details class="evidenceRules"><summary>How we compare monitors</summary><p>We look for a reading within 3 km and 2 hours. We compare distinct stations sampled within an hour of each other. If nearby readings differ by more than both 10 µg/m³ and 25% of the lower value, we flag disagreement. These are planning rules, not validated accuracy limits. They describe recent measurements only.</p></details>' +
     parks
       .map(([name], i) => {
         const a = getArea(i),
@@ -636,7 +741,7 @@ function comparison() {
           i +
           '">Plan here ' +
           icon("arrow-right") +
-          "</button></div>"
+          "</button><div class='monitor-detail'></div></div>"
         );
       })
       .join("");
@@ -714,7 +819,14 @@ const details = (p) =>
   metric(p.mean) +
   " average PM2.5<br>" +
   exposureText((p.mean * p.duration) / 60) +
-  " estimated exposure<br>Forecast fetched " +
+  " estimated exposure<br>" +
+  (p.effort
+    ? p.effort +
+      " effort · " +
+      inhaled(p.mean, p.duration, p.effort).toFixed(1) +
+      " µg modelled intake (ages 21–30 example)<br>"
+    : "") +
+  "Forecast fetched " +
   date(dayAt(0, p.fetched)) +
   " at " +
   stamp(p.fetched) +
@@ -849,15 +961,29 @@ async function load() {
 }
 $("save").hidden = true;
 $("settings").querySelector(".primary").disabled = true;
+async function loadWeather() {
+  try {
+    weather = await request("weather");
+  } catch {
+    weather = null;
+  }
+  $("dry").disabled = !weather;
+  if (!weather) $("dry").checked = false;
+  if (data && page !== "saved") render();
+}
 followLink();
 load();
+loadWeather();
+setInterval(loadWeather, 1800000);
 setInterval(() => {
+  if (weather && weather.day !== dayAt()) loadWeather();
   if (!data || data.day !== dayAt() || Date.now() - data.fetched >= 1800000)
     load();
   else if (page !== "saved" && day === dayAt()) render();
 }, 60000);
 
 let stations,
+  stationApi,
   map,
   layer,
   currentPark,
@@ -872,17 +998,77 @@ function age(reading) {
       : Math.floor(min / 1440) + (min < 2880 ? " day ago" : " days ago");
 }
 function updateRows() {
+  if (page !== "compare" || !$("decision") || !data) return;
+  const evidenceList = parks.map((park) => evidence(park, stations));
+  const index = $("place").selectedIndex;
+  const reference = evidenceList[index];
+  const rows = getArea(index);
+  const count = evidenceList.filter((e) => e.usable).length;
+  const matching = parks.filter((_, i) => {
+    const best = getArea(i).best;
+    return best && best.start === rows.best?.start;
+  }).length;
+  const comparable = evidenceList.filter(
+    (e) =>
+      e.usable &&
+      reference.usable &&
+      e.site.id !== reference.site.id &&
+      Math.abs(e.site.reading.at - reference.site.reading.at) <= 3600000,
+  ).length;
+  $("decision").innerHTML =
+    "<b>" +
+    (rows.best
+      ? matching +
+        " of " +
+        parks.length +
+        " locations favour " +
+        timeRange(rows.best.start, duration)
+      : "No full window at the selected park") +
+    "</b><div>" +
+    (!stations
+      ? "Checking local monitors…"
+      : comparable
+        ? count +
+          " locations have recent nearby observations. Compare the monitor values below separately from the forecast."
+        : "No reliable local comparison with " +
+          parks[index][0] +
+          ". " +
+          (reference.usable
+            ? "Other sites lack comparable readings."
+            : reference.reason) +
+          " Choose a convenient ground and compare times instead.") +
+    "</div>";
   for (const el of document.querySelectorAll(".monitor")) {
-    const site =
-      stations?.length && nearby(parks[+el.dataset.park], stations)[0];
-    el.textContent = site
-      ? km(site) +
-        " to station · " +
-        freshness(site.reading) +
-        (site.reading ? " · " + age(site.reading) : "")
-      : stations
-        ? "No station data"
-        : "Checking stations…";
+    const i = +el.dataset.park;
+    const e = evidenceList[i],
+      s = e.site,
+      r = s?.reading;
+    el.textContent = stations
+      ? e.level + " · " + (s ? km(s) + " to station" : "No station")
+      : "Checking stations…";
+    const detail = el.closest(".line").querySelector(".monitor-detail");
+    if (!stations || !detail) continue;
+    detail.replaceChildren();
+    const name = document.createElement("span");
+    name.textContent = r
+      ? s.name +
+        " · " +
+        freshness(r) +
+        " · " +
+        metric(r.value) +
+        " · " +
+        date(dayAt(0, r.at)) +
+        " " +
+        stamp(r.at) +
+        " IST (" +
+        age(r) +
+        ")"
+      : "No usable reading";
+    const reason = document.createElement("span");
+    reason.textContent =
+      e.reason +
+      (i !== index && e.usable ? " " + contrast(reference, e) + "." : "");
+    detail.append(name, reason);
   }
 }
 function showCoverage() {
@@ -891,6 +1077,7 @@ function showCoverage() {
   if (!stations.length) {
     $("nearest").textContent =
       "Station data unavailable. Forecasts work independently.";
+    $("coverageReason").textContent = "";
     $("toggleMap").disabled = true;
     toggleMap(false);
     return;
@@ -911,6 +1098,17 @@ function showCoverage() {
     park[0] +
     " · " +
     label;
+  const e = evidence(park, stations);
+  $("coverageReason").textContent =
+    e.level +
+    " · " +
+    e.reason +
+    (stationApi === false
+      ? " Archive mode. Current station feed is not connected."
+      : "") +
+    (e.usable && first.id !== e.site.id
+      ? " Using " + e.site.name + " for comparison."
+      : "");
   const old = currentPark === park ? $("site").value : null;
   $("site").replaceChildren(
     ...sorted.map((s) => new Option(s.name + " · " + km(s), s.id)),
@@ -1036,7 +1234,9 @@ function drawMap(focus) {
 }
 async function loadStations() {
   try {
-    stations = (await request("stations")).stations;
+    const result = await request("stations");
+    stations = result.stations;
+    stationApi = result.apiConfigured;
   } catch {
     stations = [];
   }
@@ -1050,3 +1250,185 @@ setInterval(() => {
   showCoverage();
   updateRows();
 }, 60000);
+
+request("assistant")
+  .then(({ enabled }) => ($("cloudOption").hidden = !enabled))
+  .catch(() => {});
+$("askForm")
+  .querySelectorAll(".examples button")
+  .forEach(
+    (b) =>
+      (b.onclick = () => {
+        $("question").value = b.textContent.trim();
+        $("answer").hidden = true;
+        $("question").focus();
+      }),
+  );
+$("question").oninput = () => ($("answer").hidden = true);
+$("askForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("question").value.trim();
+  const hi = /[ऀ-ॿ]/.test(text);
+  $("answer").lang = hi ? "hi" : "en";
+  const output = $("answer");
+  output.hidden = false;
+  output.textContent = hi ? "समय जाँच रहे हैं…" : "Checking the forecast…";
+  $("askButton").disabled = true;
+  try {
+    const input = { text, park: params().park, useAI: $("cloud").checked };
+    $("cloud").checked = false;
+    const plan = await request("assistant", "POST", input);
+    if (text !== $("question").value.trim()) return;
+    if (!data) await load();
+    if (!data) throw Error("Refresh the forecast before applying a plan.");
+    const title = document.createElement("strong");
+    const label = hi
+      ? ["सैर", "दौड़", "साइकिल", "क्रिकेट"][activities.indexOf(plan.activity)]
+      : plan.activity;
+    title.textContent =
+      label +
+      " · " +
+      plan.park +
+      " · " +
+      date(plan.day) +
+      " · " +
+      plan.duration +
+      (hi ? " मिनट" : " min") +
+      " · " +
+      timeRange(plan.from, plan.to - plan.from) +
+      " IST";
+    output.replaceChildren(title);
+    const list = document.createElement("ol");
+    for (const option of plan.options) {
+      const li = document.createElement("li");
+      li.textContent =
+        timeRange(option.start, plan.duration) + " · " + metric(option.mean);
+      list.append(li);
+    }
+    if (!plan.options.length)
+      list.textContent = hi
+        ? "इस अवधि में कोई समय उपलब्ध नहीं है।"
+        : "No complete windows. Try later hours or another day.";
+    const source = document.createElement("small");
+    source.textContent =
+      (plan.mode === "groq"
+        ? "Groq + AWS Strands"
+        : "Local rules + AWS Strands") +
+      (hi
+        ? " · पीएम 2.5 के अनुसार अलग समय, बारिश का फ़िल्टर बंद।"
+        : " · Separate windows ranked by PM2.5, rain preference off.");
+    output.append(list, source);
+    if (!plan.options.length) return;
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "outline";
+    apply.textContent = hi ? "प्लानर में देखें" : "Apply to planner";
+    apply.onclick = () => {
+      if (plan.day !== dayAt(plan.offset))
+        return notify("The day changed. Run your request again.");
+      activity = plan.activity;
+      duration = plan.duration;
+      day = plan.day;
+      choice = 0;
+      $("place").value = plan.park;
+      $("effort").value = typicalEffort[activity];
+      $("from").value = plan.from;
+      $("to").value = plan.to;
+      $("distinct").checked = true;
+      $("dry").checked = false;
+      activityControls();
+      dates();
+      $("ask").open = false;
+      render();
+      $("hero").scrollIntoView({ block: "center" });
+    };
+    output.append(apply);
+  } catch (error) {
+    output.textContent = hi
+      ? "समय नहीं मिला। उदाहरण चुनें या प्लानर का उपयोग करें।"
+      : error.message + " Try an example or use the planner.";
+  } finally {
+    $("askButton").disabled = false;
+  }
+};
+
+let parkMap,
+  parkMarkers = [];
+function drawForecast() {
+  if (page !== "compare" || !data || !$("forecastExplorer").open) return;
+  const hour = +$("forecastHour").value;
+  const when = date(day) + " · " + clock(hour * 60) + " IST";
+  $("hourLabel").textContent = when;
+  $("forecastHour").setAttribute("aria-valuetext", when);
+  if (!parkMap) {
+    parkMap = L.map("parkMap", {
+      scrollWheelZoom: false,
+      minZoom: 8,
+      maxZoom: 16,
+      zoomSnap: 0.25,
+    });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    })
+      .on("tileerror", () => {
+        $("tileStatus").textContent =
+          "Map tiles unavailable. Use the park list for the same hourly forecasts.";
+      })
+      .addTo(parkMap);
+    parkMarkers = parks.map(([name, lat, lon], i) => {
+      const choose = () => {
+        $("place").selectedIndex = i;
+        go("planner");
+      };
+      const button = document.createElement("button");
+      button.type = "button";
+      button.onclick = choose;
+      button.innerHTML = "<span>" + name + "</span><b></b>";
+      $("parkReadings").append(button);
+      const marker = L.marker([lat, lon], {
+        icon: L.divIcon({ className: "parkDot", iconSize: [16, 16] }),
+        title: name,
+      })
+        .bindTooltip(name, { direction: "top" })
+        .on("click", choose)
+        .addTo(parkMap);
+      button.onfocus = button.onmouseenter = () => marker.openTooltip();
+      button.onblur = button.onmouseleave = () => marker.closeTooltip();
+      return marker;
+    });
+    const fit = () => {
+      if ($("parkMap").clientWidth)
+        parkMap.invalidateSize().fitBounds(
+          parks.map(([, lat, lon]) => [lat, lon]),
+          { padding: [27, 32], animate: false },
+        );
+    };
+    fit();
+    new ResizeObserver(fit).observe($("parkMap"));
+  }
+  const series = parks.map((_, i) => getArea(i).values.slice(0, 24));
+  const max = Math.max(
+    1,
+    Math.ceil(Math.max(...series.flat().filter(Number.isFinite))),
+  );
+  $("mapMax").textContent = max + " µg/m³";
+  parkMarkers.forEach((marker, i) => {
+    const value = series[i][hour];
+    marker.getElement().style.backgroundColor = Number.isFinite(value)
+      ? "color-mix(in srgb, #2865b1, #92204d " + (100 * value) / max + "%)"
+      : "#777";
+    const reading = Number.isFinite(value) ? metric(value) : "Unavailable";
+    const label = parks[i][0] + " · " + reading;
+    const button = $("parkReadings").children[i];
+    button.querySelector("b").textContent = reading;
+    button.classList.toggle("current", i === $("place").selectedIndex);
+    marker.setTooltipContent(label);
+    marker.getElement().setAttribute("aria-label", label);
+    marker
+      .getElement()
+      .classList.toggle("current", i === $("place").selectedIndex);
+  });
+}
+$("forecastExplorer").ontoggle = drawForecast;
+$("forecastHour").oninput = drawForecast;

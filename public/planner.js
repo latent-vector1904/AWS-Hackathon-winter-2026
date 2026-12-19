@@ -12,6 +12,17 @@ export const activities = ["Walk", "Run", "Cycle", "Cricket"];
 export const durations = [30, 60, 90, 120];
 export const dayAt = (offset = 0, now = Date.now()) =>
   new Date(now + 19800000 + offset * 86400000).toISOString().slice(0, 10);
+
+export function forecastHours(now) {
+  return Array.from(
+    { length: 96 },
+    (_, i) =>
+      dayAt(Math.floor(i / 24), now) +
+      "T" +
+      String(i % 24).padStart(2, "0") +
+      ":00",
+  );
+}
 export function currentMinute(now = Date.now()) {
   const d = new Date(now + 19800000);
   return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
@@ -79,4 +90,65 @@ export function compare(a, b) {
   return a.best.mean.toFixed(1) === b.best.mean.toFixed(1)
     ? "equal"
     : "different";
+}
+
+// Keep the lowest mean first, then the next lowest that fits without overlap.
+export function topWindows(slots, duration, distinct = true) {
+  const picks = [];
+  for (const slot of slots) {
+    if (
+      !distinct ||
+      picks.every((x) => Math.abs(x.start - slot.start) >= duration)
+    )
+      picks.push(slot);
+    if (picks.length === 3) break;
+  }
+  return picks;
+}
+
+// EPA Exposure Factors Handbook, highlights chapter 6, table 6-2.
+// Illustrative group means in litres per minute, both sexes combined.
+export const exampleRates = {
+  "21–30": { Light: 12, Moderate: 26, High: 50 },
+  "31–40": { Light: 12, Moderate: 27, High: 49 },
+  "41–50": { Light: 13, Moderate: 28, High: 52 },
+  "51–60": { Light: 13, Moderate: 29, High: 53 },
+  "61–70": { Light: 12, Moderate: 26, High: 47 },
+  "71–80": { Light: 12, Moderate: 25, High: 47 },
+  "81+": { Light: 12, Moderate: 25, High: 48 },
+};
+export const litres = exampleRates["21–30"];
+export const typicalEffort = {
+  Walk: "Light",
+  Run: "High",
+  Cycle: "Moderate",
+  Cricket: "Moderate",
+};
+export function inhaled(mean, minutes, effort, rates = litres) {
+  return (mean * minutes * rates[effort]) / 1000;
+}
+
+export function rainRisk(probabilities, start, duration) {
+  if (!probabilities) return null;
+  // Open-Meteo labels precipitation probability by the end of the preceding hour.
+  let peak = 0;
+  for (
+    let i = Math.floor(start / 60) + 1;
+    i <= Math.ceil((start + duration) / 60);
+    i++
+  ) {
+    const probability = probabilities[i];
+    if (!Number.isFinite(probability) || probability < 0 || probability > 100)
+      return null;
+    peak = Math.max(peak, probability);
+  }
+  return peak;
+}
+export function weatherOrder(slots, rain, duration, preferDry) {
+  if (!preferDry || !rain) return slots;
+  const dry = (s) => {
+    const risk = rainRisk(rain, s.start, duration);
+    return risk !== null && risk < 40;
+  };
+  return [...slots.filter(dry), ...slots.filter((s) => !dry(s))];
 }

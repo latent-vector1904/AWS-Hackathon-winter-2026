@@ -1,3 +1,4 @@
+import { weatherFeed } from "./weather.js";
 import { stationFeed } from "./stations.js";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -7,10 +8,13 @@ import cedar from "@cedar-policy/cedar-wasm/nodejs";
 import {
   parks,
   dayAt,
+  forecastHours,
   currentMinute,
   estimate,
   rank,
   valid,
+  litres,
+  typicalEffort,
 } from "./public/planner.js";
 import { pathToFileURL } from "node:url";
 
@@ -56,14 +60,7 @@ export function forecastURL(now) {
 export function alignForecast(rows, now) {
   if (!Array.isArray(rows) || rows.length !== parks.length)
     throw Error("Incomplete forecast");
-  const hours = Array.from(
-    { length: 96 },
-    (_, i) =>
-      dayAt(Math.floor(i / 24), now) +
-      "T" +
-      String(i % 24).padStart(2, "0") +
-      ":00",
-  );
+  const hours = forecastHours(now);
   const areas = rows.map(({ latitude, longitude, hourly }) => {
     const byTime = new Map(
       hourly.time.map((time, i) => [time, hourly.pm2_5[i]]),
@@ -122,7 +119,9 @@ export function app(
   path = "vayu.sqlite",
   getForecast = forecast,
   getStations = stationFeed(),
+  getWeather = weatherFeed(),
 ) {
+  let lastAI = 0;
   const db = new DatabaseSync(path);
   db.exec(
     "CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,owner TEXT,token TEXT,data TEXT); CREATE INDEX IF NOT EXISTS byOwner ON plans(owner)",
@@ -161,6 +160,8 @@ export function app(
         res.setHeader("Content-Type", type);
         return res.end(readFileSync(new URL(file, import.meta.url)));
       }
+      if (method === "GET" && pathname === "/api/weather")
+        return send(200, await getWeather());
       if (method === "GET" && pathname === "/api/stations")
         return send(200, await getStations());
       if (method === "GET" && pathname === "/api/forecast")
@@ -171,6 +172,38 @@ export function app(
           req.headers["sec-fetch-site"] === "cross-site")
       )
         return send(403, { error: "Request rejected" });
+      if (pathname === "/api/assistant" && method === "GET")
+        return send(200, { enabled: Boolean(process.env.GROQ_API_KEY) });
+      if (pathname === "/api/assistant" && method === "POST") {
+        let body = "";
+        req.setEncoding("utf8");
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 1600)
+            return send(413, { error: "Shorten your question." });
+        }
+        const input = JSON.parse(body);
+        if (!input || typeof input.text !== "string")
+          return send(400, { error: "Enter a planning request." });
+        if (input?.useAI === true) {
+          if (!process.env.GROQ_API_KEY)
+            return send(503, {
+              error: "Cloud AI is not configured. Use local mode.",
+            });
+          if (Date.now() - lastAI < 6000)
+            return send(429, {
+              error: "Please wait a few seconds before trying again.",
+            });
+          lastAI = Date.now();
+        }
+        const { suggest } = await import("./assistant.js");
+        const result = await suggest(input, getForecast);
+        return result
+          ? send(200, result)
+          : send(400, {
+              error: "Check the activity, duration and time range.",
+            });
+      }
       const present = (row) => ({
         ...JSON.parse(row.data),
         id: row.id,
@@ -193,7 +226,7 @@ export function app(
             body += chunk;
             if (body.length > 2048) return send(413, { error: "Too large" });
           }
-          const { day, park, activity, from, to, duration, exact } =
+          const { day, park, activity, from, to, duration, exact, effort } =
             JSON.parse(body);
           const p = {
             day,
@@ -203,6 +236,10 @@ export function app(
             to,
             duration,
             exact: exact === true,
+            effort:
+              typeof effort === "string" && Object.hasOwn(litres, effort)
+                ? effort
+                : typicalEffort[activity],
           };
           if (!valid(p))
             return send(400, { error: "Check your time range and day." });

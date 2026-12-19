@@ -58,6 +58,43 @@
         <div id="days" class="tabs"></div>
       </div>
       <div id="status" role="status" hidden></div>
+      <details id="ask" class="card">
+        <summary>
+          <i data-lucide="message-circle"></i> Plan in your own words
+          <small>English · हिन्दी</small><i data-lucide="chevron-down"></i>
+        </summary>
+        <form id="askForm">
+          <label for="question"
+            >Describe an activity, a place and a time range</label
+          >
+          <div class="askRow">
+            <input
+              id="question"
+              required
+              maxlength="260"
+              autocomplete="off"
+              placeholder="Cricket for 90 min tomorrow from 8 AM to 5 PM"
+            /><button id="askButton" class="primary">Find windows</button>
+          </div>
+          <div class="askRow examples">
+            <button type="button" class="outline">
+              Run for 30 min at India Gate tomorrow morning</button
+            ><button type="button" lang="hi" class="outline">
+              कल सुबह लोधी गार्डन में 30 मिनट सैर
+            </button>
+          </div>
+          <small
+            >Local mode recognises common phrases. Defaults to the selected
+            park, tomorrow, 60 minutes and 6 AM–6 PM. Review the details before
+            applying.</small
+          >
+          <label id="cloudOption" hidden
+            ><input type="checkbox" id="cloud" /> Use Groq AI for this request.
+            Sends your text and selected park to Groq.</label
+          >
+          <div id="answer" role="status" hidden></div>
+        </form>
+      </details>
       <div id="planner" class="layout">
         <form class="card" id="settings">
           <h2><i data-lucide="sliders-horizontal"></i>Your activity</h2>
@@ -87,6 +124,28 @@
               ></span>
             </div>
           </fieldset>
+          <label
+            >Effort
+            <span class="select"
+              ><select id="effort">
+                <option>Light</option>
+                <option>Moderate</option>
+                <option>High</option></select
+              ><i data-lucide="chevron-down"></i
+            ></span>
+          </label>
+          <fieldset class="preferences">
+            <legend>Recommendations</legend>
+            <label
+              ><input type="checkbox" id="distinct" checked />Separate time
+              windows</label
+            >
+            <label
+              ><input type="checkbox" id="dry" disabled />Prefer rain chances
+              below 40%</label
+            >
+            <small id="weatherStatus">Checking weather…</small>
+          </fieldset>
           <button class="primary" type="submit">
             See time options<i data-lucide="arrow-right"></i>
           </button>
@@ -114,6 +173,7 @@
             </div>
             <div id="zones" aria-label="Ranked time windows"></div>
             <small id="zoneNote"></small>
+            <div class="effort-line" id="activityEstimate"></div>
             <div class="divider"></div>
             <div class="row">
               <h2>Hourly PM2.5 <small>µg/m³</small></h2>
@@ -183,6 +243,37 @@
         </p>
       </section>
       <section id="compare" hidden>
+        <details class="card" id="forecastExplorer" hidden>
+          <summary>Explore hourly PM2.5 on the map</summary>
+          <p>
+            Each dot marks a park. Parks sharing a regional forecast can show
+            the same value. Move the slider to explore a single hour. Select a
+            park to plan for the day.
+          </p>
+          <label for="forecastHour"
+            >Forecast hour · <output id="hourLabel" for="forecastHour"></output
+          ></label>
+          <input
+            id="forecastHour"
+            type="range"
+            min="0"
+            max="23"
+            step="1"
+            value="8"
+          />
+          <div class="mapLegend">
+            <span>0</span><i></i><span id="mapMax"></span
+            ><span>Daily scale · Ring marks your park</span>
+          </div>
+          <div class="exploreGrid">
+            <div
+              id="parkMap"
+              aria-label="Park locations and hourly regional PM2.5"
+            ></div>
+            <div id="parkReadings" aria-label="Forecast at each park"></div>
+          </div>
+          <small id="tileStatus" role="status"></small>
+        </details>
         <div class="card" id="comparison"></div>
       </section>
       <section id="saved" hidden></section>
@@ -201,9 +292,11 @@
             <li>
               <h3>Compare time windows</h3>
               <p>
-                Select any of the three highest-ranked windows to highlight it
-                on the chart. Vayu ranks starts every 30 minutes, so options can
-                overlap. Use <strong>Custom window</strong> to check your own
+                Select one of up to three ranked windows to highlight it on the
+                chart. Vayu ranks starts every 30 minutes, so options can
+                overlap if you turn off <strong>Separate time windows</strong>.
+                The rain preference puts slots with every hourly chance below
+                40% first. Use <strong>Custom window</strong> to check your own
                 start and end times. Drag the slider to move both times together
                 in 15-minute steps. Select <strong>View on chart</strong> to see
                 the window and use the bookmark to save it.
@@ -213,9 +306,11 @@
               <h3>Compare nearby locations</h3>
               <p>
                 Open <strong>Compare</strong> to keep the same schedule across
-                eight locations. Choose <strong>Plan here</strong> to switch
-                parks. Open <strong>Station map</strong> below the planner to
-                check a monitor’s distance and last reading.
+                eight locations. Open the hourly map and move the slider to see
+                regional PM2.5 for a specific hour. Choose
+                <strong>Plan here</strong> to switch parks. Open
+                <strong>Station map</strong> below the planner to check a
+                monitor’s distance and last reading.
               </p>
             </li>
             <li>
@@ -244,12 +339,44 @@
             </div>
           </article>
           <article class="card guide-notes">
+            <h2>Plan in English or Hindi</h2>
+            <p>
+              Open <strong>Plan in your own words</strong> and try “Run for 30
+              min at India Gate tomorrow morning” or
+              <span lang="hi">“कल सुबह लोधी गार्डन में 30 मिनट सैर”</span>. Check the
+              parsed park, date and hours before applying.
+            </p>
+            <p>
+              Local mode recognises common phrases. Applying a request restores
+              separate windows and turns off rain preference. If available, the
+              optional Groq mode sends your request and selected park to Groq.
+            </p>
+          </article>
+          <article class="card guide-notes">
             <h2><i data-lucide="info"></i>What the numbers mean</h2>
             <p>
               PM2.5 refers to fine particles in the air. The chart shows their
               concentration in micrograms per cubic metre (µg/m³). Even the
               lowest forecast can mean high pollution.
             </p>
+            <details>
+              <summary>How does effort affect my estimate?</summary>
+              <p>
+                Walk starts at light effort, running at high, and cycling and
+                cricket at moderate. Adjust the effort to your pace. A higher
+                assumed breathing rate increases estimated inhaled mass for the
+                same air. It does not change the pollution forecast.
+              </p>
+              <p>
+                We use example breathing rates of 12, 26 and 50 L/min from the
+                <a
+                  href="https://www.epa.gov/sites/default/files/2015-06/documents/efh_highlights_chap6.pdf"
+                  >EPA, Table 6-2</a
+                >
+                for ages 21–30. These are group averages. Individual breathing,
+                pauses, masks and particle deposition are not modelled.
+              </p>
+            </details>
             <details>
               <summary>What does exposure mean?</summary>
               <p>
@@ -287,6 +414,7 @@
               <div class="muted" id="nearest" role="status">
                 Checking nearby stations…
               </div>
+              <small id="coverageReason"></small>
             </div>
           </div>
           <button

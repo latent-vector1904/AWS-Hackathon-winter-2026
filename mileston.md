@@ -74,3 +74,63 @@ Accept an activity duration and available hours, compare complete time windows u
 **Verified** — Tested mouse dragging, keyboard steps, midnight limits, invalid intervals and exposure consistency (H-007). Checked a mobile touch interaction and desktop layout in Chrome. All 17 tests and both browser checks passed.
 
 **Next** — Verify current OpenAQ observations once credentials are available (H-002).
+
+# Day 2 · December 18, 2026
+
+The midnight forecast fix and custom slider above were the first two Day 2 changes (H-006, H-007). The following entries track the review fixes.
+
+## 01 · Station evidence and comparison
+
+**Implemented** — Compare now shows each monitor’s value, age, timestamp and distance. Vayu prefers a recent local station over a stale one, checks other nearby readings for disagreement and explains why a park comparison may be inconclusive. The archive lookup checks one additional day (H-001, H-002, H-004).
+
+**Verified** — 18 tests and the station browser check passed. The December 18 archive check found December 14 as the latest Lodhi Road file. The authenticated OpenAQ response still requires a key.
+
+**Next** — Offer distinct times and explain activity assumptions.
+
+## 02 · Separate choices, activity assumptions and weather
+
+**Implemented** — The default picker takes the lowest ranked option then skips conflicting intervals. The overlap switch restores the original list. Added an adjustable breathing-rate scenario based on EPA Table 6-2, separate from ambient exposure. Added an optional preference for windows with less than 40% rain probability in every covered hour (H-008, H-009).
+
+**Verified** — 21 tests and the live forecast browser workflow passed. Open-Meteo returned temperature and precipitation probabilities for all eight locations.
+
+**Next** — Add the bilingual planner and forecast map.
+
+## 03 · English and Hindi planning
+
+**Implemented** — A request can preview and apply a schedule. Common phrases use local rules and a Strands tool. The optional Groq agent requires server configuration and a separate opt-in for each request (H-010).
+
+**Verified** — All 23 tests passed, including the key-free planner and a simulated two-turn cloud exchange. No live model call was made. The wider interface is still in English.
+
+**Next** — Explore regional forecasts by hour from Compare and verify the new controls on mobile.
+
+## 04 · Hourly comparison map and mobile checks
+
+**Implemented** — Compare includes a date-aware hourly slider, park markers and a list of regional concentrations. Selecting a park opens the planner. Archive mode now explains that the current station service is disconnected (H-001, H-002, H-011).
+
+**Verified** — Chrome passed the live forecast and sharing workflow. Fixture checks covered blocked tiles, keyboard hour changes, ties, rain preference, effort, overlapping starts, Hindi preview and apply, and missing weather and station feeds.
+
+**Next** — Review UI, documentation and final test coverage.
+
+## 05 · Forecast integrity and map readability
+
+**Implemented** — Matched weather by timestamp and validated observations before comparing them (H-012, H-001). Added a daily concentration scale to the map, a selection ring and bilingual examples in the guide.
+
+**Verified** — Inspected the live planner and comparison layouts at 1250 px and the comparison at 350 px. All 24 automated tests passed after the timestamp fix.
+
+**Next** — Repeat both browser checks with the final layout and reconcile the setup notes.
+
+## 06 · Day 2 closeout · December 18, 2026
+
+**Implemented** — Added an effort comparison across seven adult age groups in the calculation dialog (H-009). Updated README setup, demo, station limits, weather method, privacy and verification instructions.
+
+**Verified** — All 25 tests passed. Both Chrome workflows passed, including the mobile calculation table, cached and missing weather cases covered across the automated suite, and the live forecast, save, share and revoke workflow. The local server on port 3000 returned forecasts and weather for eight parks. All seven station readings came from the archive. English cricket and Hindi walk requests each returned three distinct options in local mode. The dependency audit reported zero known vulnerabilities and the whitespace check passed.
+
+**Decision** — Keep local rules as the default. Use separate suggestions unless the user enables overlaps. Keep the below-40% rain preference optional. Treat air concentration, modelled inhalation and observed station readings as separate quantities.
+
+**Next** — Verify a current OpenAQ observation with its timestamp and units (H-002, H-004) and test an opted-in live Groq request (H-010) when credentials are available. The hosted model has only been exercised through a simulated provider.
+
+## 2026-12-20 · Local service recovery
+
+**Restored and verified** — Restarted the local Vayu server after the T3 restart (H-013). The homepage returned HTTP 200. The December 20 forecast included all eight parks, and a 30-minute walk at Lodhi Garden returned three windows for December 21. No application code changed during recovery.
+
+**Next** — Continue the live provider checks under H-002 and H-010 when credentials are available.

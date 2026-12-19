@@ -17,7 +17,7 @@ try {
   assert.equal(new URL(p.url()).hash, "#how-it-works");
   await p.reload();
   await p.getByText("How to use Vayu").waitFor();
-  await p.locator("summary").first().click();
+  await p.locator("#guide summary").first().click();
   await p.click("#tryWalk");
   assert.equal(await p.inputValue("#place"), "Lodhi Garden");
   assert.equal(await p.inputValue("#from"), "360");

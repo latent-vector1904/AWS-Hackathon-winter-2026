@@ -1339,3 +1339,251 @@ dialog::backdrop {
     font-size: 11px;
   }
 }
+.decision {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--mint);
+  margin: 15px 0;
+}
+.decision b {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.evidenceRules {
+  margin: 14px 0;
+}
+.evidenceRules summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--teal);
+}
+.monitor-detail {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+#coverageReason {
+  display: block;
+  margin-top: 5px;
+  color: var(--teal);
+}
+.preferences {
+  display: grid;
+  gap: 10px;
+}
+.preferences label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.preferences input {
+  accent-color: var(--teal);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.effort-line {
+  display: flex;
+  align-items: center;
+  gap: 10px 22px;
+  flex-wrap: wrap;
+  background: var(--paper);
+  padding: 12px 16px;
+  margin-top: 15px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.effort-line:empty {
+  display: none;
+}
+.effort-line button {
+  margin-left: auto;
+  color: var(--teal);
+}
+@media (max-width: 600px) {
+  .effort-line button {
+    margin-left: 0;
+  }
+}
+#ask {
+  padding: 14px 22px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+}
+#ask summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+#ask summary::-webkit-details-marker {
+  display: none;
+}
+#ask summary svg {
+  color: var(--teal);
+}
+#ask summary svg:last-child {
+  margin-left: auto;
+}
+#ask[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+#askForm {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.askRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#question {
+  flex: 1;
+  min-width: min(100%, 240px);
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  padding: 12px;
+}
+#answer {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+#answer small {
+  display: block;
+}
+#answer button {
+  margin-top: 12px;
+  background: var(--card);
+}
+.examples button {
+  font-size: 12px;
+  padding: 8px 12px;
+  text-align: left;
+}
+@media (max-width: 600px) {
+  #ask {
+    padding: 13px 14px;
+  }
+  #ask summary {
+    gap: 7px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  #ask summary small {
+    font-size: 11px;
+  }
+  #askButton {
+    flex: 1;
+  }
+  #question {
+    font-size: 16px;
+    min-width: 100%;
+  }
+}
+#forecastExplorer {
+  margin-bottom: 18px;
+}
+#forecastExplorer summary {
+  cursor: pointer;
+  font-weight: 750;
+  font-size: 16px;
+  color: var(--teal);
+}
+#forecastHour {
+  width: 100%;
+  accent-color: var(--teal);
+  margin: 15px 0;
+  cursor: pointer;
+}
+.exploreGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr minmax(320px, 40%);
+}
+#parkMap {
+  min-height: 315px;
+  border-radius: 14px;
+  isolation: isolate;
+}
+.parkDot {
+  border-radius: 50%;
+  background: #245dad;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #14314b66;
+}
+.parkDot.current {
+  background: #007b64;
+  outline: 2px solid #007b64;
+}
+#parkReadings button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+#parkReadings b {
+  white-space: nowrap;
+}
+#parkReadings button.current,
+#parkReadings button:hover {
+  background: var(--mint);
+  color: var(--teal);
+}
+@media (max-width: 800px) {
+  .exploreGrid {
+    grid-template-columns: 100%;
+  }
+  #parkReadings button {
+    font-size: 12px;
+  }
+}
+.mapLegend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.mapLegend i {
+  width: 100px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #2865b1, #92204d);
+}
+.mapLegend span:last-child {
+  margin-left: auto;
+}
+.rates {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.rates td,
+.rates th {
+  padding: 6px 3px;
+  text-align: right;
+  border-bottom: 1px solid var(--edge);
+}
+.rates th:first-child {
+  text-align: left;
+}
+.rates caption {
+  padding: 8px 0;
+  color: var(--teal);
+  font-weight: 750;
+}

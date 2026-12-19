@@ -97,9 +97,12 @@ async function api(fetcher, key, id, now) {
 }
 async function archive(fetcher, id, now) {
   // OpenAQ daily exports arrive several days after measurement.
-  for (const offset of [-4, -5]) {
+  for (const offset of [-3, -4, -5]) {
     const url = archiveURL(id, dayAt(offset, now));
-    const r = await fetcher(url, { signal: AbortSignal.timeout(5000) });
+    const r = await fetcher(url, { signal: AbortSignal.timeout(3500) }).catch(
+      () => null,
+    );
+    if (!r) continue;
     if (!r.ok) continue;
     const raw = Buffer.from(await r.arrayBuffer());
     const csv =
@@ -144,7 +147,10 @@ export function stationFeed({
       pending = Promise.all(
         sites.map(async (s) => ({ ...s, reading: await observation(s, now) })),
       )
-        .then((stations) => (cached = { stations, fetched: now }))
+        .then(
+          (stations) =>
+            (cached = { stations, fetched: now, apiConfigured: Boolean(key) }),
+        )
         .finally(() => (pending = null));
     return pending;
   };
