@@ -145,7 +145,7 @@ test("a simulated cloud tool call uses real forecast math and ignores freeform m
   assert.equal(plan.options[0].mean, 23);
   assert.equal(turns, 2);
 });
-import { weatherFeed } from "../weather.js";
+import { weatherFeed } from "../public/weather.js";
 test("a missing hourly weather sample stays missing, and parallel requests use one fetch", async () => {
   let requests = 0;
   const weather = weatherFeed(async (url) => {
@@ -166,4 +166,18 @@ test("a missing hourly weather sample stays missing, and parallel requests use o
   assert.equal(first, second);
   assert.deepEqual(first.areas[0].rain.slice(0, 4), [70, null, 10, null]);
   assert.deepEqual(first.areas[0].temp.slice(0, 4), [20, null, 21, 22]);
+});
+
+test("rate-limited weather requests back off and expose only the upstream status", async () => {
+  let calls = 0;
+  const get = weatherFeed(async () => {
+    calls++;
+    return new Response("provider detail", {
+      status: 429,
+      headers: { "Retry-After": "120" },
+    });
+  });
+  await assert.rejects(get(), { upstreamStatus: 429, retrySeconds: 120 });
+  await assert.rejects(get(), { upstreamStatus: 429 });
+  assert.equal(calls, 1);
 });

@@ -1,3 +1,4 @@
+import { weatherFeed } from "./weather.js";
 import { nearby, freshness, evidence, contrast } from "./coverage.js";
 import {
   parks,
@@ -961,11 +962,17 @@ async function load() {
 }
 $("save").hidden = true;
 $("settings").querySelector(".primary").disabled = true;
+const directWeather = weatherFeed();
 async function loadWeather() {
   try {
-    weather = await request("weather");
+    const response = await fetch("/api/weather", {
+      signal: AbortSignal.timeout(9500),
+    });
+    if (!response.ok) throw Error("Weather service unavailable");
+    weather = await response.json();
   } catch {
-    weather = null;
+    // Request only public park coordinates, without session cookies or user input.
+    weather = await directWeather().catch(() => null);
   }
   $("dry").disabled = !weather;
   if (!weather) $("dry").checked = false;

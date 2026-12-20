@@ -109,11 +109,41 @@ try {
   assert.equal(await p.inputValue("#place"), "Lodhi Garden");
   assert.equal(await p.innerText("#durations .on"), "30 min");
   assert.equal(await p.inputValue("#to"), "720");
+  let directRequests = 0;
+  await p.route("https://api.open-meteo.com/**", async (route) => {
+    directRequests++;
+    if (directRequests > 1) return route.abort();
+    const day = new URL(route.request().url()).searchParams.get("start_date");
+    assert.equal(day, dayAt());
+    assert.equal(route.request().headers().cookie, undefined);
+    const time = Array.from(
+      { length: 24 },
+      (_, hour) => dayAt(1) + "T" + String(hour).padStart(2, "0") + ":00",
+    );
+    await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: parks.map(() => ({
+        hourly: {
+          time,
+          temperature_2m: time.map(() => 27),
+          precipitation_probability: time.map((_, i) => (i === 7 ? 70 : 11)),
+        },
+      })),
+    });
+  });
   failed = true;
+  await p.reload();
+  await p.waitForSelector("#dry:enabled");
+  await p.waitForSelector("#stats strong");
+  assert.match(await p.innerText("#weatherStatus"), /27°C.*70%/);
+  await p.check("#dry");
+  assert.notEqual(await p.innerText("#window"), before);
+  assert.equal(directRequests, 1);
   await p.reload();
   await p.getByText(/Station data unavailable/).waitFor();
   await p.getByText(/Weather unavailable/).waitFor();
   assert.equal(await p.isDisabled("#dry"), true);
+  assert.equal(directRequests, 2);
   await p.waitForSelector("#stats strong");
   assert.equal(await p.innerText("#window"), before);
   assert.deepEqual(errors, []);

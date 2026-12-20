@@ -1,4 +1,4 @@
-import { weatherFeed } from "./weather.js";
+import { weatherFeed } from "./public/weather.js";
 import { stationFeed } from "./stations.js";
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
@@ -103,6 +103,7 @@ const assets = {
   "/icon.svg": ["public/icon.svg", "image/svg+xml"],
   "/": ["public/index.html", "text/html"],
   "/app.js": ["public/app.js", "text/javascript"],
+  "/weather.js": ["public/weather.js", "text/javascript"],
   "/planner.js": ["public/planner.js", "text/javascript"],
   "/style.css": ["public/style.css", "text/css"],
   "/park.svg": ["public/park.svg", "image/svg+xml"],
@@ -137,7 +138,7 @@ export function app(
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; connect-src 'self' https://api.open-meteo.com; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
     );
     try {
       const { pathname } = new URL(req.url, "http://localhost");
@@ -163,8 +164,24 @@ export function app(
         res.setHeader("Content-Type", type);
         return res.end(readFileSync(new URL(file, import.meta.url)));
       }
-      if (method === "GET" && pathname === "/api/weather")
-        return send(200, await getWeather());
+      if (method === "GET" && pathname === "/api/weather") {
+        try {
+          return send(200, await getWeather());
+        } catch (error) {
+          const reason = error.upstreamStatus
+            ? "provider"
+            : error.name === "TimeoutError"
+              ? "timeout"
+              : error instanceof TypeError
+                ? "network"
+                : "invalid-response";
+          return send(503, {
+            error: "Weather unavailable",
+            reason,
+            upstreamStatus: error.upstreamStatus,
+          });
+        }
+      }
       if (method === "GET" && pathname === "/api/stations")
         return send(200, await getStations());
       if (method === "GET" && pathname === "/api/forecast")

@@ -6,7 +6,7 @@
 
 HOWA helps a cricket captain in Delhi NCR schedule outdoor practice during winter smog. It ranks complete practice sessions by forecast PM2.5 and shows how much evidence each ground has from nearby monitors. When two grounds share a regional forecast, the captain can still find a better time to play.
 
-[Try HOWA](#run-locally) · [How comparisons work](#when-one-ground-has-better-monitoring) · [AWS integration](#where-aws-fits) · [Tests](#verification)
+**[Try HOWA live](https://howa-air.onrender.com/)** · [Run locally](#run-locally) · [How comparisons work](#when-one-ground-has-better-monitoring) · [AWS integration](#where-aws-fits) · [Tests](#verification)
 
 ## A 90-minute cricket practice
 
@@ -55,12 +55,12 @@ Open [HOWA on localhost](http://127.0.0.1:3000).
 3. **Check an alternative.** Use **Custom window** to move a session in 15-minute steps. The chart and estimated exposure update with the selection.
 4. **Share one plan.** Bookmark the session, create a link in **Saved plans** and open it in a private browser window on the same computer. Revoke it in the original window and open the same copied link again in the private window to see Cedar deny access.
 
-Saved snapshots live in SQLite. A browser cookie identifies the owner for 30 days. Clearing it removes management access. Anyone with a valid link can view the snapshot if they can reach the same server. Revocation blocks subsequent requests.
+The hosted demo may take a minute to wake up. Saved plans and shared links use local SQLite storage and can disappear when the demo sleeps, restarts or redeploys. A browser cookie identifies the owner for 30 days. Clearing it removes management access. Anyone with a valid link can view the snapshot if they can reach the same server. Revocation blocks subsequent requests.
 
 <details>
 <summary>How HOWA ranks sessions and estimates exposure</summary>
 
-The [planner](public/planner.js) checks starts every 30 minutes in IST and interpolates between hourly forecast values. It skips incomplete sessions and ranks the rest by average PM2.5, breaking ties in favour of earlier starts. By default, it keeps up to three non-overlapping options. The optional [weather preference](weather.js) prioritises sessions with rain probability below 40% in every covered hour.
+The [planner](public/planner.js) checks starts every 30 minutes in IST and interpolates between hourly forecast values. It skips incomplete sessions and ranks the rest by average PM2.5, breaking ties in favour of earlier starts. By default, it keeps up to three non-overlapping options. If the server cannot reach Open-Meteo, the browser requests weather directly for the same eight public locations. If both requests fail, HOWA ranks sessions using PM2.5 alone. The optional [weather preference](public/weather.js) prioritises sessions with rain probability below 40% in every covered hour.
 
 Estimated ambient exposure equals average PM2.5 multiplied by hours outdoors. In the example above, 50.8 µg/m³ × 1.5 hours gives **76.2 µg·h/m³**. A separate effort estimate uses group-average breathing rates from [EPA Table 6-2](https://www.epa.gov/sites/default/files/2015-06/documents/efh_highlights_chap6.pdf). These examples cannot establish a person’s actual inhaled dose or a safe time to exercise.
 
@@ -80,7 +80,7 @@ Set server-side variables in a local `.env` file and restart the server.
 
 | Command | Coverage |
 |---|---|
-| `npm test` | 25 tests covering ranking, exposure, time boundaries, monitor reliability, bilingual planning, Cedar policies and API behaviour |
+| `npm test` | 26 tests covering ranking, exposure, time boundaries, monitor reliability, bilingual planning, Cedar policies and API behaviour |
 | `npm run smoke` | Live forecast, planning, comparison, sharing, revocation and responsive layouts |
 | `npm run check-stations` | Controlled cases for stale or missing readings, tied forecasts, offline maps and unavailable weather |
 
