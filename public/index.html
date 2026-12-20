@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="/icon.svg" />
-    <title>Vayu · Outdoor planner</title>
+    <link rel="icon" href="/icon.svg?v=howa" />
+    <title>HOWA · How’s the Hawa?</title>
     <link rel="stylesheet" href="/leaflet.css" />
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/leaflet.js"></script>
@@ -14,21 +14,10 @@
   <body>
     <header>
       <div class="wrap bar">
-        <a class="brand" href="/" aria-label="Vayu home"
-          ><svg
-            width="40"
-            height="38"
-            viewBox="0 0 42 38"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="4.2"
-            stroke-linecap="round"
-          >
-            <path
-              d="M4 14h19c9 0 8-13 0-10-1 .4-2 1-2.5 2M2 21h29c8 0 10-8 5-10M9 28h12c6 0 6 9-1 7"
-            /></svg
-          >Vayu</a
-        >
+        <a class="brand" href="/" aria-label="HOWA home">
+          <img src="/icon.svg?v=howa" width="40" height="40" alt="" />
+          <span>HOWA<small>How’s the Hawa?</small></span>
+        </a>
         <nav>
           <button data-page="planner" class="on">
             <i data-lucide="calendar-days"></i>Planner</button
@@ -52,7 +41,7 @@
         <div>
           <h1 id="title">Outdoor planner</h1>
           <div id="sub">
-            Find a lower-pollution time for your next activity.
+            Find the right time and place to play. Compare forecast PM2.5.
           </div>
         </div>
         <div id="days" class="tabs"></div>
@@ -279,7 +268,7 @@
       <section id="saved" hidden></section>
       <section id="guide" aria-labelledby="title" hidden>
         <article class="card walkthrough">
-          <h2>How to use Vayu</h2>
+          <h2>How to use HOWA</h2>
           <ol>
             <li>
               <h3>Choose your activity</h3>
@@ -293,7 +282,7 @@
               <h3>Compare time windows</h3>
               <p>
                 Select one of up to three ranked windows to highlight it on the
-                chart. Vayu ranks starts every 30 minutes, so options can
+                chart. HOWA ranks starts every 30 minutes, so options can
                 overlap if you turn off <strong>Separate time windows</strong>.
                 The rain preference puts slots with every hourly chance below
                 40% first. Use <strong>Custom window</strong> to check your own
@@ -398,7 +387,7 @@
               <summary>Does the station reading affect my plan?</summary>
               <p>
                 No. A station records air quality at one place and time. Check
-                its timestamp and distance. Vayu labels archived readings as
+                its timestamp and distance. HOWA labels archived readings as
                 historical and uses only forecasts to rank future windows.
               </p>
             </details>

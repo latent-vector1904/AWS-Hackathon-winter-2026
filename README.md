@@ -1,41 +1,43 @@
-# Vayu · Clear Air Window
+# HOWA · How’s the Hawa?
 
-**When should we practise tomorrow, and can we trust the readings near each ground?**
+*Find the right time and place to play.*
 
-Vayu helps a cricket captain in Delhi NCR schedule outdoor practice during winter smog. It ranks complete practice sessions by forecast PM2.5 and shows how much evidence each ground has from nearby monitors. When two grounds share a regional forecast, the captain can still find a better time to play.
+[Winter Hacks · Clear Air Window](https://www.wemakedevs.org/aws/winter#brief)
 
-[Try Vayu](#run-locally) · [How comparisons work](#when-one-ground-has-better-monitoring) · [AWS integration](#where-aws-fits) · [Tests](#verification)
+HOWA helps a cricket captain in Delhi NCR schedule outdoor practice during winter smog. It ranks complete practice sessions by forecast PM2.5 and shows how much evidence each ground has from nearby monitors. When two grounds share a regional forecast, the captain can still find a better time to play.
 
-![Vayu ranks three 90-minute cricket sessions at Lodhi Garden and highlights the 2 PM session on the hourly PM2.5 chart.](docs/vayu-planner.png)
+[Try HOWA](#run-locally) · [How comparisons work](#when-one-ground-has-better-monitoring) · [AWS integration](#where-aws-fits) · [Tests](#verification)
 
-In this forecast for **21 December 2026**, the best 90-minute slot at Lodhi Garden was **2:00–3:30 PM IST**. Its predicted average PM2.5 was 50.8 µg/m³, 44% below the average across eligible starts between 8 AM and 5 PM. The percentage compares equal-length sessions at the same ground. Forecasts change, and even the lowest estimate can mean high pollution.
+## A 90-minute cricket practice
+
+In a forecast for **21 December 2026**, the best 90-minute slot at Lodhi Garden was **2:00–3:30 PM IST**. Its predicted average PM2.5 was 50.8 µg/m³, 44% below the average across eligible starts between 8 AM and 5 PM. The percentage compares equal-length sessions at the same ground. Forecasts change, and even the lowest estimate can mean high pollution.
 
 ## When one ground has better monitoring
 
 Suppose a captain sees these two readings. Which ground has cleaner air?
 
-| Illustrative reading | PM2.5 | Distance to monitor | Last report | Vayu’s assessment |
+| Illustrative reading | PM2.5 | Distance to monitor | Last report | HOWA’s assessment |
 |---|---:|---:|---:|---|
 | Ground A | 85 µg/m³ | 0.8 km | 15 minutes ago | One recent nearby observation |
 | Ground B | 55 µg/m³ | 12 km | 5 hours ago | Too distant and too old |
 
-**There is too little evidence to call Ground B cleaner.** Vayu shows the distance, reporting time and reason for that conclusion alongside each ground’s forecast. The captain can pick a convenient ground, compare practice times and check the monitors again before leaving.
+**There is too little evidence to call Ground B cleaner.** HOWA shows the distance, reporting time and reason for that conclusion alongside each ground’s forecast. The captain can pick a convenient ground, compare practice times and check the monitors again before leaving.
 
 The [comparison logic](public/coverage.js) applies three rules across eight locations and seven tracked monitors.
 
 - **Freshness and distance.** A current comparison requires a reading within 3 km and no more than two hours old. Archived readings always appear as historical.
 - **Comparable observations.** Two grounds must have distinct monitors reporting within an hour of one another. A shared monitor cannot establish a difference.
-- **Agreement.** Vayu flags conflicting nearby readings when the spread exceeds both 10 µg/m³ and 25% of the lower reading.
+- **Agreement.** HOWA flags conflicting nearby readings when the spread exceeds both 10 µg/m³ and 25% of the lower reading.
 
 These are planning heuristics. The regional forecast covers roughly 45 km, so nearby grounds can tie. Station observations describe conditions at the time of measurement and never determine tomorrow’s ranking.
 
 ## Where AWS fits
 
-| Technology | Role in Vayu | Implementation |
+| Technology | Role in HOWA | Implementation |
 |---|---|---|
 | **AWS Strands Agents SDK** | The English and Hindi phrase parser invokes the `plan_windows` tool directly. It validates the schedule and computes options from forecast data. The default path runs without a language model. | [Planning tool](assistant.js) |
 | **Cedar** | The server evaluates a policy for each saved plan. Only the owner can manage it. A teammate with a valid link can read that snapshot until the owner revokes access. | [Policy](plans.cedar) · [Server enforcement](server.js) |
-| **Amazon S3** | Vayu reads compressed daily files from OpenAQ’s public archive, checks PM2.5 units and timestamps, and labels each observation as historical. | [Station feed](stations.js) |
+| **Amazon S3** | HOWA reads compressed daily files from OpenAQ’s public archive, checks PM2.5 units and timestamps, and labels each observation as historical. | [Station feed](stations.js) |
 
 ## Run locally
 
@@ -46,7 +48,7 @@ npm ci
 npm start
 ```
 
-Open [Vayu on localhost](http://127.0.0.1:3000).
+Open [HOWA on localhost](http://127.0.0.1:3000).
 
 1. **Plan a session.** Select Lodhi Garden. Open **Plan in your own words**, enter `Cricket for 90 min tomorrow from 8 AM to 5 PM` and apply the preview. A Hindi example is `कल सुबह लोधी गार्डन में 30 मिनट सैर`.
 2. **Compare grounds.** Open **Compare** to keep the schedule fixed across eight locations. Move the hourly map slider and inspect the monitor timestamps beside each result.
@@ -56,7 +58,7 @@ Open [Vayu on localhost](http://127.0.0.1:3000).
 Saved snapshots live in SQLite. A browser cookie identifies the owner for 30 days. Clearing it removes management access. Anyone with a valid link can view the snapshot if they can reach the same server. Revocation blocks subsequent requests.
 
 <details>
-<summary>How Vayu ranks sessions and estimates exposure</summary>
+<summary>How HOWA ranks sessions and estimates exposure</summary>
 
 The [planner](public/planner.js) checks starts every 30 minutes in IST and interpolates between hourly forecast values. It skips incomplete sessions and ranks the rest by average PM2.5, breaking ties in favour of earlier starts. By default, it keeps up to three non-overlapping options. The optional [weather preference](weather.js) prioritises sessions with rain probability below 40% in every covered hour.
 
@@ -69,7 +71,7 @@ Estimated ambient exposure equals average PM2.5 multiplied by hours outdoors. In
 
 Set server-side variables in a local `.env` file and restart the server.
 
-- `OPENAQ_API_KEY` enables requests for the latest [OpenAQ observations](https://docs.openaq.org/using-the-api/api-key). If a current reading is unavailable, Vayu can show historical data or continue with forecasts alone.
+- `OPENAQ_API_KEY` enables requests for the latest [OpenAQ observations](https://docs.openaq.org/using-the-api/api-key). If a current reading is unavailable, HOWA can show historical data or continue with forecasts alone.
 - `GROQ_API_KEY` enables an opt-in Strands agent. Selecting it sends the request and selected park to Groq. The same planning tool computes the results. Automated tests use a simulated model response.
 
 </details>

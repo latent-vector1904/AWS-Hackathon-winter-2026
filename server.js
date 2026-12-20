@@ -1,7 +1,7 @@
 import { weatherFeed } from "./weather.js";
 import { stationFeed } from "./stations.js";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { randomUUID, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import cedar from "@cedar-policy/cedar-wasm/nodejs";
@@ -116,7 +116,8 @@ const assets = {
   ],
 };
 export function app(
-  path = "vayu.sqlite",
+  // Keep existing installations on their original plan database.
+  path = existsSync("vayu.sqlite") ? "vayu.sqlite" : "howa.sqlite",
   getForecast = forecast,
   getStations = stationFeed(),
   getWeather = weatherFeed(),
@@ -141,14 +142,16 @@ export function app(
     try {
       const { pathname } = new URL(req.url, "http://localhost");
       const method = req.method;
-      let sid = req.headers.cookie?.match(
-        /(?:^|; *)vayu=([a-f0-9-]{36})(?:;|$)/,
-      )?.[1];
+      // Preserve ownership for returning browsers until their original cookie expires.
+      const cookies = req.headers.cookie ?? "";
+      let sid =
+        cookies.match(/(?:^|; *)howa=([a-f0-9-]{36})(?:;|$)/)?.[1] ??
+        cookies.match(/(?:^|; *)vayu=([a-f0-9-]{36})(?:;|$)/)?.[1];
       if (!sid) {
         sid = randomUUID();
         res.setHeader(
           "Set-Cookie",
-          "vayu=" +
+          "howa=" +
             sid +
             "; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000" +
             (req.headers["x-forwarded-proto"] === "https" ? "; Secure" : ""),
@@ -168,7 +171,7 @@ export function app(
         return send(200, await getForecast());
       if (
         method !== "GET" &&
-        (req.headers["x-vayu"] !== "1" ||
+        ((req.headers["x-howa"] !== "1" && req.headers["x-vayu"] !== "1") ||
           req.headers["sec-fetch-site"] === "cross-site")
       )
         return send(403, { error: "Request rejected" });
@@ -306,5 +309,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
   app(process.env.DB_PATH).listen(
     Number(process.env.PORT || 3000),
     process.env.HOST || "127.0.0.1",
-    () => console.log("Vayu running on port " + (process.env.PORT || 3000)),
+    () => console.log("HOWA running on port " + (process.env.PORT || 3000)),
   );

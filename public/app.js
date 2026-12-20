@@ -64,7 +64,7 @@ function notify(msg) {
 async function request(path, method = "GET", body, key) {
   const r = await fetch("/api/" + path, {
     method,
-    headers: { "X-Vayu": "1", ...(key ? { "X-Plan-Key": key } : {}) },
+    headers: { "X-HOWA": "1", ...(key ? { "X-Plan-Key": key } : {}) },
     body: body && JSON.stringify(body),
   });
   const result = await r.json();
@@ -659,7 +659,7 @@ $("source").onclick = () =>
       stamp(data.fetched) +
       " IST on " +
       date(data.day) +
-      '. The global model uses a roughly 45 km grid. These are forecasts, not park sensors.</p><p>Vayu checks starts every 30 minutes and averages the forecast over the entire activity, interpolating between hours. The planner can skip overlaps and prefer lower rain probabilities before comparing PM2.5. When averages tie, earlier starts come first. You can also choose a custom range in 15-minute steps across the selected day.</p><p>Effort sets an example breathing rate. This is an illustrative estimate, not a measurement of your personal dose. Lower pollution can still be hazardous.</p><a href="https://open-meteo.com/en/docs/air-quality-api">View data source ↗</a>',
+      '. The global model uses a roughly 45 km grid. These are forecasts, not park sensors.</p><p>HOWA checks starts every 30 minutes and averages the forecast over the entire activity, interpolating between hours. The planner can skip overlaps and prefer lower rain probabilities before comparing PM2.5. When averages tie, earlier starts come first. You can also choose a custom range in 15-minute steps across the selected day.</p><p>Effort sets an example breathing rate. This is an illustrative estimate, not a measurement of your personal dose. Lower pollution can still be hazardous.</p><a href="https://open-meteo.com/en/docs/air-quality-api">View data source ↗</a>',
   );
 $("settings").onsubmit = (e) => {
   e.preventDefault();
@@ -769,12 +769,12 @@ function go(name) {
     planner: "Outdoor planner",
     compare: "Compare locations",
     saved: "Saved plans",
-    guide: "What is Vayu?",
+    guide: "What is HOWA?",
   }[name];
   $("sub").textContent = {
     guide:
-      "Vayu finds a time for outdoor activities in Delhi NCR when air pollution is forecast to be lower.",
-    planner: "Find a lower-pollution time for your next activity.",
+      "HOWA finds a time for outdoor activities in Delhi NCR when air pollution is forecast to be lower.",
+    planner: "Find the right time and place to play. Compare forecast PM2.5.",
     compare: "See how the same activity looks across Delhi NCR.",
     saved:
       "Forecast snapshots saved in this browser. Plans stay private until you share a link.",
@@ -948,7 +948,7 @@ async function load() {
     $("status").hidden = false;
     $("status").innerHTML =
       (error instanceof TypeError
-        ? "Can’t reach the Vayu server. Check that it’s running."
+        ? "Can’t reach the HOWA server. Check that it’s running."
         : "The forecast provider is unavailable. Try again in a moment.") +
       ' <button class="outline" id="retry">Retry</button>';
     $("retry").onclick = load;

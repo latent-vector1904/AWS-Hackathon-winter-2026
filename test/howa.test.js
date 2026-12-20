@@ -57,7 +57,7 @@ test("HTTP saved plans use recalculated forecasts, private listing and revocable
   const api = (route = "", method = "GET", cookie = "", key = "", body) =>
     fetch(url + route, {
       method,
-      headers: { cookie, "x-vayu": "1", "x-plan-key": key },
+      headers: { cookie, "x-howa": "1", "x-plan-key": key },
       body: JSON.stringify(body),
     });
   const p = {
@@ -75,10 +75,13 @@ test("HTTP saved plans use recalculated forecasts, private listing and revocable
   );
   const r = await api("", "POST", "", "", p);
   const cookie = r.headers.get("set-cookie").split(";")[0];
+  assert.match(cookie, /^howa=/);
+  const legacyCookie = cookie.replace(/^howa=/, "vayu=");
   const plan = await r.json();
   assert.equal(plan.mean, 10);
   const path = "/" + plan.id;
   assert.equal((await api(path)).status, 403);
+  assert.equal((await api(path, "GET", legacyCookie)).status, 200);
   assert.deepEqual(await (await api()).json(), []);
   assert.equal((await (await api("", "GET", cookie)).json()).length, 1);
   const { token } = await (await api(path + "/share", "POST", cookie)).json();
@@ -135,7 +138,7 @@ test("save a custom window exactly and compute its metrics on the server", async
   const save = (extra) =>
     fetch("http://127.0.0.1:" + server.address().port + "/api/plans", {
       method: "POST",
-      headers: { "x-vayu": "1" },
+      headers: { "x-howa": "1" },
       body: JSON.stringify({
         park: parks[0][0],
         day: dayAt(1),

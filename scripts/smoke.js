@@ -12,11 +12,16 @@ try {
   p.on("pageerror", (err) => errors.push(err.message));
   p.setDefaultTimeout(12000);
   await p.goto(url);
+  assert.equal(await p.title(), "HOWA · How’s the Hawa?");
+  await p.getByRole("link", { name: "HOWA home" }).waitFor();
+  assert.ok(
+    await p.locator(".brand img").evaluate((img) => img.naturalWidth > 0),
+  );
   await p.waitForSelector("#stats strong");
   await p.click('[data-page="guide"]');
   assert.equal(new URL(p.url()).hash, "#how-it-works");
   await p.reload();
-  await p.getByText("How to use Vayu").waitFor();
+  await p.getByText("How to use HOWA").waitFor();
   await p.locator("#guide summary").first().click();
   await p.click("#tryWalk");
   assert.equal(await p.inputValue("#place"), "Lodhi Garden");
